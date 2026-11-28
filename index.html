@@ -61,6 +61,14 @@ label.upload input{position:absolute;opacity:0;width:1px;height:1px}
 .hl{animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{50%{stroke-width:.03}}
 @media (prefers-reduced-motion:reduce){.hl{animation:none}}
+.net{direction:ltr;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:440px;margin:0 auto}
+.slot{position:relative;aspect-ratio:1;max-width:100%;border-radius:10px;border:4px solid var(--c);box-shadow:0 0 0 1px var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.78rem;color:var(--muted);cursor:pointer;overflow:hidden;text-align:center}
+.slot b{font-size:1.2rem}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+.slot input{position:absolute;opacity:0;width:1px;height:1px}
+.slot:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.slot .ok{position:absolute;top:4px;left:4px;z-index:1;width:20px;height:20px;border-radius:50%;background:var(--good);color:#fff;font-size:.75rem;display:flex;align-items:center;justify-content:center}
+.net-count{text-align:center;font-size:.9rem;color:var(--muted)}
 @media (max-width:440px){.seg span{display:none} h1{font-size:1.6rem} .card{padding:16px}}
 </style>
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -92,13 +100,13 @@ const GLOSS={
 const S2={U:"xxxxYxxxx",F:"xxxGGGGGG",R:"xxxOOOOOO"};
 const STEPS=[
 {stage:-1,title:"מכירים את הקוביה",
- how:["צלם את הקוביה כמו שהיא עכשיו. בסוף נשווה לתמונה הזאת.",
+ how:["צלם את כל 6 הצדדים של הקוביה: לוחצים על כל משבצת ומצלמים את הצד שלה, כשהמרכז באמצע התמונה. בסוף נשווה.",
       "המרכז של כל צד לעולם לא זז. המרכז הוא שקובע את צבע הצד.",
       "יש 3 סוגי חלקים: מרכזים (צבע אחד), צלעות (2 צבעים) ופינות (3 צבעים).",
       "בכל השלבים מחזיקים את הקוביה כשהצד הצהוב למעלה."],
  tip:"אין פה מה לפשל. רק להכיר.",
  pics:[{label:"קוביה מבולגנת",U:"RYBGYOWBG",F:"OWYRGBYWR",R:"GBWYOROYB"}],
- check:"מוכן?",help:"אם הצהוב לא למעלה, פשוט סובב את כל הקוביה ביד עד שהמרכז הצהוב מסתכל לתקרה.",photo:true},
+ check:"מוכן?",help:"אם הצהוב לא למעלה, פשוט סובב את כל הקוביה ביד עד שהמרכז הצהוב מסתכל לתקרה.",faces:true},
 
 {stage:0,title:"חיננית: 4 צלעות לבנות סביב הצהוב",
  how:["מחזיקים את המרכז הצהוב למעלה.","מחפשים צלע עם לבן (חלק עם 2 צבעים).",
@@ -228,6 +236,25 @@ function flatSVG(str,w){
 }
 
 let idx=0,revealed=false,needHelp=false;const photos={};
+const FACES=[{k:"U",n:"למעלה",c:"Y",col:2,row:1},{k:"L",n:"שמאל",c:"R",col:1,row:2},{k:"F",n:"מקדימה",c:"G",col:2,row:2},{k:"R",n:"ימין",c:"O",col:3,row:2},{k:"B",n:"מאחור",c:"B",col:4,row:2},{k:"D",n:"למטה",c:"W",col:2,row:3}];
+let faces={};try{faces=JSON.parse(localStorage.getItem("nadav-cube-faces")||"{}")||{}}catch(e){faces={}}
+const saveFaces=()=>{try{localStorage.setItem("nadav-cube-faces",JSON.stringify(faces))}catch(e){}};
+const clearFaces=()=>{faces={};try{localStorage.removeItem("nadav-cube-faces")}catch(e){}};
+function netHTML(editable){
+  const n=FACES.filter(f=>faces[f.k]).length;
+  const cells=FACES.map(f=>{
+    const st=`--c:${COL[f.c]};grid-column:${f.col};grid-row:${f.row}`;
+    const inner=faces[f.k]?`<img src="${faces[f.k]}" alt="הצד ${f.n}"><span class="ok">✓</span>`:`<b>📷</b><span>${f.n}</span>`;
+    return editable?`<label class="slot" style="${st}">${inner}<input type="file" accept="image/*" capture="environment" data-face="${f.k}" id="face-${f.k}" aria-label="צלם את הצד ${f.n}"></label>`:`<div class="slot" style="${st}">${inner}</div>`;
+  }).join("");
+  return `<div class="net">${cells}</div>`+(editable?`<div class="net-count">${n===6?"כל 6 הצדדים צולמו!":n+" מתוך 6 צדדים צולמו"}</div>`:"");
+}
+function shrink(file,cb){
+  const u=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const s=360,m=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=s;
+    c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);cb(c.toDataURL("image/jpeg",.72));};
+  img.onerror=()=>cb(u);img.src=u;
+}
 try{const s=parseInt(localStorage.getItem("nadav-cube-step"));if(s>=0&&s<STEPS.length)idx=s;}catch(e){}
 const save=()=>{try{localStorage.setItem("nadav-cube-step",idx)}catch(e){}};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -255,7 +282,7 @@ function render(){
   if(s.alg) html+=`<div class="alg"><div class="alg-label">התנועות, משמאל לימין:</div><div class="moves">${s.alg.map(m=>`<span class="mv">${m}</span>`).join("")}</div>
    <ul class="gloss">${uniq.map(m=>`<li><b>${m}</b> ${GLOSS[m]}</li>`).join("")}</ul></div>`;
   if(s.tip) html+=`<div class="tip">${esc(s.tip)}</div>`;
-  if(s.photo && !s.final) html+=photoRow("start","צלם את הקוביה");
+  if(s.faces) html+=netHTML(true);
   if(!showPics){
     html+=`<div class="btns"><button class="b" id="show" type="button">איך הקוביה צריכה להיראות?</button></div>`;
   } else {
@@ -263,11 +290,11 @@ function render(){
     if(s.cheer) html+=`<div class="cheer">${esc(s.cheer)}</div>`;
     if(s.final){
       html+=photoRow("end","צלם את הקוביה הפתורה");
-      if(photos.start) html+=`<div class="photo-row"><div class="pic"><img src="${photos.start}" alt="הקוביה בהתחלה"><span>בהתחלה</span></div>${photos.end?`<div class="pic"><img src="${photos.end}" alt="הקוביה בסוף"><span>בסוף</span></div>`:""}</div>`;
+      if(FACES.some(f=>faces[f.k])) html+=`<div class="alg-label">ככה הקוביה נראתה בהתחלה:</div>${netHTML(false)}`;
       html+=`<div class="btns"><button class="b ghost" id="again" type="button">לפתור שוב מההתחלה</button></div>`;
     } else {
       html+=`<div><b>${esc(s.check||"")}</b></div>`;
-      if(!s.photo) html+=photoRow("s"+idx,"צלם ותשווה");
+      if(!s.faces) html+=photoRow("s"+idx,"צלם ותשווה");
       html+=`<div class="btns"><button class="b good" id="yes" type="button">כן! ממשיכים</button><button class="b ghost" id="no" type="button">עוד לא, צריך עזרה</button></div>`;
       if(needHelp) html+=`<div class="help">${esc(s.help)}<br><span style="color:var(--muted)">טעויות הן חלק מהלמידה. תנסה שוב, יש לך זמן.</span></div>`;
     }
@@ -280,14 +307,16 @@ function render(){
   on("yes",()=>{idx++;revealed=false;needHelp=false;save();render();window.scrollTo({top:0,behavior:"smooth"});});
   on("no",()=>{needHelp=true;render();});
   on("back",()=>{idx--;revealed=false;needHelp=false;save();render();});
-  on("again",()=>{idx=1;revealed=false;needHelp=false;save();render();});
-  card.querySelectorAll("input[type=file]").forEach(inp=>inp.onchange=()=>{
+  on("again",()=>{clearFaces();idx=0;revealed=false;needHelp=false;save();render();});
+  card.querySelectorAll("input[data-face]").forEach(inp=>inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;shrink(f,d=>{faces[inp.dataset.face]=d;saveFaces();render();});});
+  card.querySelectorAll("input[data-key]").forEach(inp=>inp.onchange=()=>{
     const f=inp.files&&inp.files[0];if(!f)return;photos[inp.dataset.key]=URL.createObjectURL(f);render();});
 }
 function photoRow(key,label){
-  return `<div class="photo-row"><label class="upload">📷 ${label}<input type="file" accept="image/*" capture="environment" data-key="${key}" id="ph-${key}"></label>${photos[key]&&key!=="end"?`<img src="${photos[key]}" alt="התמונה שלך">`:""}</div>`;
+  return `<div class="photo-row"><label class="upload">📷 ${label}<input type="file" accept="image/*" capture="environment" data-key="${key}" id="ph-${key}"></label>${photos[key]?`<img src="${photos[key]}" alt="התמונה שלך">`:""}</div>`;
 }
-document.getElementById("restart").onclick=()=>{idx=0;revealed=false;needHelp=false;save();render();};
+document.getElementById("restart").onclick=()=>{clearFaces();idx=0;revealed=false;needHelp=false;save();render();};
 window.addEventListener("resize",()=>render());
 render();
 </script>
