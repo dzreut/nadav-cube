@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>הקוביה של נדב</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap">
+<style>
+/* Layout: one step card at a time, a 7-stage track on top, cube picture revealed on demand */
+:root{
+  --bg:#eef2f7; --panel:#ffffff; --ink:#18212f; --muted:#5b6678; --line:#d6dde8;
+  --accent:#1f5fd6; --accent-ink:#ffffff; --good:#13a05a; --blank:#c3cad6; --body:#1b2230;
+  --display:"Secular One","Rubik",system-ui,sans-serif; --text:"Rubik",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1520; --panel:#18212f; --ink:#eef2f7; --muted:#9aa6b8; --line:#2a3546;
+  --accent:#5b8ff0; --accent-ink:#0f1520; --good:#3cc47f; --blank:#4a5568; --body:#05080d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1520; --panel:#18212f; --ink:#eef2f7; --muted:#9aa6b8; --line:#2a3546;
+  --accent:#5b8ff0; --accent-ink:#0f1520; --good:#3cc47f; --blank:#4a5568; --body:#05080d; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--text);font-size:17px;line-height:1.55;direction:rtl}
+.wrap{max-width:680px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:400;font-size:1.9rem;margin:0;line-height:1.1}
+.sub{color:var(--muted);font-size:.95rem;margin:0}
+.track{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.seg{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:.72rem;color:var(--muted);text-align:center;cursor:pointer;background:none;border:0;padding:0;font-family:inherit}
+.seg i{display:block;width:100%;height:10px;border-radius:3px;background:var(--line)}
+.seg.done i{background:var(--good)} .seg.now i{background:var(--accent)} .seg.now{color:var(--ink);font-weight:700}
+.seg:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-size:.8rem;letter-spacing:.04em;color:var(--accent);font-weight:700}
+h2{font-family:var(--display);font-weight:400;font-size:1.6rem;margin:0;text-wrap:balance;line-height:1.2}
+ol.how{margin:0;padding-inline-start:1.3em;display:flex;flex-direction:column;gap:8px}
+ol.how li::marker{color:var(--accent);font-weight:700}
+.alg{display:flex;flex-direction:column;gap:10px;background:var(--bg);border-radius:10px;padding:14px}
+.alg-label{font-size:.85rem;color:var(--muted)}
+.moves{direction:ltr;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.mv{font-family:var(--text);font-weight:900;font-size:1.25rem;min-width:46px;padding:6px 10px;border-radius:8px;background:var(--panel);border:2px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.gloss{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px;font-size:.88rem;color:var(--muted)}
+.gloss b{direction:ltr;display:inline-block;min-width:2.2em;color:var(--ink)}
+.tip{border-inline-start:4px solid #ffd400;padding:6px 12px;font-size:.95rem;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button.b{font-family:inherit;font-size:1rem;font-weight:700;border-radius:10px;padding:12px 18px;cursor:pointer;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+button.b.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.b.good{background:var(--good);border-color:var(--good);color:#fff}
+button.b:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.reveal{display:flex;flex-direction:column;gap:14px;border-top:1px dashed var(--line);padding-top:16px}
+.pics{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-end}
+.pic{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);min-width:0}
+.pic svg{display:block}
+.photo-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.photo-row img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
+label.upload{font-weight:700;font-size:.95rem;border:2px dashed var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;color:var(--ink)}
+label.upload:focus-within{outline:2px solid var(--accent)}
+label.upload input{position:absolute;opacity:0;width:1px;height:1px}
+.help{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.cheer{font-weight:700;color:var(--good);font-size:1.05rem}
+.nav{display:flex;justify-content:space-between;gap:10px;font-size:.9rem}
+.nav button{background:none;border:0;color:var(--muted);font-family:inherit;font-size:.9rem;cursor:pointer;padding:6px}
+.hl{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:.03}}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}}
+@media (max-width:440px){.seg span{display:none} h1{font-size:1.6rem} .card{padding:16px}}
+</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>הקוביה של נדב</h1>
+      <p class="sub">פותרים את הקוביה ההונגרית צעד אחרי צעד, בשיטת המתחילים.</p>
+    </div>
+  </header>
+  <nav class="track" id="track" aria-label="השלבים"></nav>
+  <main class="card" id="card"></main>
+  <div class="nav"><button id="restart" type="button">להתחיל מההתחלה</button><span id="count"></span></div>
+</div>
+
+<script>
+const COL={W:"#f4f5f7",Y:"#ffd400",G:"#13a05a",B:"#1f5fd6",R:"#d7263d",O:"#ff7a1a",x:"var(--blank)"};
+const STAGES=["צלב לבן","פינות לבנות","שכבה אמצעית","צלב צהוב","צלעות צהובות","פינות למקום","סיבוב פינות"];
+
+const GLOSS={
+ "R":"צד ימין עולה למעלה","R'":"צד ימין יורד למטה","L":"צד שמאל יורד למטה","L'":"צד שמאל עולה למעלה",
+ "U":"השכבה העליונה זזה שמאלה","U'":"השכבה העליונה זזה ימינה","U2":"השכבה העליונה פעמיים",
+ "F":"הפנים מסתובבות עם השעון","F'":"הפנים מסתובבות נגד השעון","F2":"הפנים פעמיים (חצי סיבוב)",
+ "D":"השכבה התחתונה זזה ימינה","D'":"השכבה התחתונה זזה שמאלה"};
+
+const S2={U:"xxxxYxxxx",F:"xxxGGGGGG",R:"xxxOOOOOO"};
+const STEPS=[
+{stage:-1,title:"מכירים את הקוביה",
+ how:["צלם את הקוביה כמו שהיא עכשיו. בסוף נשווה לתמונה הזאת.",
+      "המרכז של כל צד לעולם לא זז. המרכז הוא שקובע את צבע הצד.",
+      "יש 3 סוגי חלקים: מרכזים (צבע אחד), צלעות (2 צבעים) ופינות (3 צבעים).",
+      "בכל השלבים מחזיקים את הקוביה כשהצד הצהוב למעלה."],
+ tip:"אין פה מה לפשל. רק להכיר.",
+ pics:[{label:"קוביה מבולגנת",U:"RYBGYOWBG",F:"OWYRGBYWR",R:"GBWYOROYB"}],
+ check:"מוכן?",help:"אם הצהוב לא למעלה, פשוט סובב את כל הקוביה ביד עד שהמרכז הצהוב מסתכל לתקרה.",photo:true},
+
+{stage:0,title:"חיננית: 4 צלעות לבנות סביב הצהוב",
+ how:["מחזיקים את המרכז הצהוב למעלה.","מחפשים צלע עם לבן (חלק עם 2 צבעים).",
+      "מעלים אותה למעלה כך שהלבן מסתכל לתקרה, ליד המרכז הצהוב.","חוזרים עד שיש 4 עלי כותרת לבנים. זה נראה כמו פרח."],
+ tip:"לפני שמעלים צלע, מסובבים את השכבה העליונה כך שהמקום שמעליה פנוי. ככה לא מפילים עלה שכבר הצליח.",
+ pics:[{label:"מלמעלה זה פרח",U:"xWxWYWxWx",F:"xxxxGxxxx",R:"xxxxOxxxx",hl:["U1","U3","U5","U7"]}],
+ check:"יש לך פרח עם 4 עלים לבנים?",help:"צלע לבנה שתקועה למטה עם הלבן כלפי מטה: סובב את הצד שלה פעמיים (F2) והיא תעלה. צלע לבנה באמצע: סובב פעם אחת את הצד שלה."},
+
+{stage:0,title:"הורדת הצלב הלבן למטה",
+ how:["מסתכלים על עלה לבן אחד. לצלע שלו יש צבע שני בצד.",
+      "מסובבים את השכבה העליונה (U) עד שהצבע השני עומד מעל מרכז באותו צבע.",
+      "מסובבים את הצד הזה פעמיים (F2). העלה יורד למטה.","חוזרים על זה ל-4 העלים."],
+ alg:["U","F2"],
+ tip:"תמיד קודם מתאימים צבע למרכז, ורק אחר כך מורידים.",
+ pics:[{label:"מהצד: קו קטן בכל צד",U:"xxxxYxxxx",F:"xxxxGxxGx",R:"xxxxOxxOx",hl:["F7","R7"]},{flat:"xWxWWWxWx",label:"מלמטה: צלב לבן"}],
+ check:"יש צלב לבן למטה, וכל צלע מתאימה למרכז שלה?",help:"אם צלע ירדה מעל המרכז הלא נכון, תעלה אותה בחזרה עם F2, תסובב U ותנסה שוב."},
+
+{stage:1,title:"מוצאים פינה לבנה",
+ how:["מחפשים בשכבה העליונה פינה (3 צבעים) שיש בה לבן.","מסתכלים על שני הצבעים האחרים שלה. למשל ירוק וכתום.",
+      "מסובבים U עד שהפינה עומדת בדיוק מעל המקום שבין שני המרכזים האלה.","מחזיקים את הקוביה כך שהפינה נמצאת קדימה-ימינה-למעלה."],
+ tip:"עוד לא מסובבים כלום חוץ מ-U. רק מכינים.",
+ pics:[{label:"הפינה מעל המקום שלה",U:"xxxxYxxxG",F:"xxWxGxxGx",R:"OxxxOxxOx",hl:["U8","F2","R0"]}],
+ check:"הפינה מעל הבית שלה, קדימה-ימינה?",help:"אם אין שום פינה לבנה למעלה, היא תקועה למטה. החזק אותה למטה-קדימה-ימינה ועשה R U R' U' פעם אחת. היא תעלה."},
+
+{stage:1,title:"מכניסים את הפינה עם הריקוד",
+ how:["עושים את 4 התנועות האלה.","בודקים: הלבן של הפינה למטה? אם לא, עושים שוב.",
+      "לפעמים צריך פעם אחת, לפעמים 3 או 5 פעמים. זה בסדר גמור.","חוזרים לשלב הקודם עם הפינה הבאה, עד 4 פינות."],
+ alg:["R","U","R'","U'"],
+ tip:"ארבע התנועות האלה הן הכי חשובות בקוביה. שווה לתרגל אותן עד שהידיים זוכרות לבד.",
+ pics:[{label:"פינה אחת בבית",U:"xxxxYxxxx",F:"xxxxGxxGG",R:"xxxxOxOOx",hl:["F8","R6"]}],
+ check:"הפינה נכנסה והלבן שלה למטה?",help:"שים לב שהקוביה לא זזה לך ביד בין הפעמים. הפינה צריכה להישאר קדימה-ימינה."},
+
+{stage:1,title:"בדיקה: שכבה ראשונה גמורה",
+ how:["הפוך רגע את הקוביה ותסתכל למטה: כל הצד הלבן מלא?","עכשיו תסתכל מכל צד: השורה התחתונה באותו צבע כמו המרכז.",
+      "מחזירים את הצהוב למעלה וממשיכים."],
+ pics:[{label:"מהצד: שורה תחתונה מלאה",U:"xxxxYxxxx",F:"xxxxGxGGG",R:"xxxxOxOOO"},{flat:"WWWWWWWWW",label:"מלמטה: כולו לבן"}],
+ check:"שכבה אחת שלמה?",help:"פינה עם לבן למטה אבל צבעים לא מתאימים בצד? החזק אותה קדימה-ימינה-למטה, עשה R U R' U' פעם אחת, והכנס אותה מחדש.",
+ cheer:"פתרת שכבה שלמה! הרבה אנשים אף פעם לא מגיעים לפה."},
+
+{stage:2,title:"מוצאים צלע לשכבה האמצעית",
+ how:["מחפשים בשכבה העליונה צלע בלי צהוב.","מסובבים U עד שהצבע הקדמי שלה מתאים למרכז שמתחתיו. נוצרת צורת T הפוכה.",
+      "מסתכלים על הצבע העליון של הצלע: לאן הוא צריך ללכת, ימינה או שמאלה?"],
+ tip:"צלע שיש בה צהוב שייכת לסוף. מדלגים עליה.",
+ pics:[{label:"צורת T: הכתום הולך ימינה",U:"xxxxYxxOx",F:"xGxxGxGGG",R:"xxxxOxOOO",hl:["U7","F1"]}],
+ check:"מצאת T והחלטת לאיזה צד?",help:"אם כל הצלעות למעלה צהובות, אחת הצלעות תקועה באמצע במקום הלא נכון. עשה את ההכנסה ימינה מהמקום הזה כדי להוציא אותה."},
+
+{stage:2,title:"הכנסה ימינה",
+ how:["כשהצבע העליון צריך ללכת לצד ימין:","עושים את 8 התנועות בשקט, אחת אחת."],
+ alg:["U","R","U'","R'","U'","F'","U","F"],
+ pics:[{label:"צלע נכנסה ימינה",U:"xxxxYxxxx",F:"xxxxGGGGG",R:"xxxOOxOOO",hl:["F5","R3"]}],
+ check:"הצלע נכנסה למקום?",help:"אם הצלע נכנסה הפוך, הוצא אותה עם אותה הכנסה בדיוק והכנס שוב."},
+
+{stage:2,title:"הכנסה שמאלה",
+ how:["כשהצבע העליון צריך ללכת לצד שמאל:","זו תמונת מראה של ההכנסה ימינה.","חוזרים עד שכל 4 הצלעות באמצע."],
+ alg:["U'","L'","U","L","U","F","U'","F'"],
+ pics:[{label:"שתי שכבות גמורות",...S2}],
+ check:"שתי שכבות שלמות?",help:"אם רק צלע אחת לא מסתדרת, היא כנראה הפוכה. שלוף אותה עם הכנסה והכנס מהצד השני.",
+ cheer:"שתי שכבות! נשאר רק הצהוב למעלה."},
+
+{stage:3,title:"צלב צהוב: מזהים צורה",
+ how:["מסתכלים רק על הצהוב שלמעלה (בלי הפינות). יש שם נקודה, חץ (צורת L) או קו.",
+      "נקודה: עושים את התנועות פעם אחת ותקבל חץ.","חץ: מחזיקים אותו כך שהוא מצביע אחורה ושמאלה, ועושים את התנועות."],
+ alg:["F","R","U","R'","U'","F'"],
+ pics:[{flat:"xxxxYxxxx",label:"נקודה"},{flat:"xYxYYxxxx",label:"חץ: אחורה-שמאלה"},{flat:"xxxYYYxxx",label:"קו: שוכב"}],
+ check:"יש לך עכשיו קו?",help:"אם יצאה שוב נקודה, אין בעיה. פשוט חוזרים על התנועות. זה תמיד מגיע."},
+
+{stage:3,title:"צלב צהוב: משלימים",
+ how:["מחזיקים את הקו שוכב, משמאל לימין.","עושים את אותן תנועות פעם אחת.","יש צלב צהוב!"],
+ alg:["F","R","U","R'","U'","F'"],
+ pics:[{label:"צלב צהוב למעלה",U:"xYxYYYxYx",...{F:S2.F,R:S2.R},hl:["U1","U3","U5","U7"]}],
+ check:"רואה צלב צהוב?",help:"אם הקו עמד ולא שכב, תסובב U פעם אחת ותנסה שוב."},
+
+{stage:4,title:"צלעות צהובות למקום",
+ how:["מסובבים U עד שכמה שיותר צלעות מתאימות למרכז שמתחת.","שתי צלעות שכנות מתאימות? מחזיקים אותן מאחור ומימין, ועושים את התנועות.",
+      "שתי צלעות מול מול? עושים את התנועות פעם אחת מכל מקום ובודקים שוב."],
+ alg:["R","U","R'","U","R","U2","R'","U"],
+ pics:[{label:"כל צלע מעל הצבע שלה",U:"xYxYYYxYx",F:"xGxGGGGGG",R:"xOxOOOOOO",hl:["F1","R1"]}],
+ check:"כל 4 הצלעות מתאימות?",help:"אחרי התנועות תסובב U ובדוק שוב. לפעמים צריך פעמיים."},
+
+{stage:5,title:"פינות צהובות למקום",
+ how:["מחפשים פינה שנמצאת במקום הנכון: 3 הצבעים שלה מתאימים ל-3 הצדדים, גם אם היא מסובבת.",
+      "מחזיקים אותה קדימה-ימינה-למעלה ועושים את התנועות.","חוזרים עד שכל 4 הפינות במקום."],
+ alg:["U","R","U'","L'","U","R'","U'","L"],
+ tip:"אין אף פינה במקום? עושים את התנועות פעם אחת מכל מקום, ואז תמצא.",
+ pics:[{label:"פינה במקום (אפילו אם מסובבת)",U:"xYxYYYxYG",F:"xGOGGGGGG",R:"YOxOOOOOO",hl:["U8","F2","R0"]}],
+ check:"כל הפינות במקום, גם אם מסובבות?",help:"הפינה הנכונה חייבת להישאר קדימה-ימינה כל הזמן. אל תסובב את כל הקוביה באמצע."},
+
+{stage:6,title:"מסובבים את הפינות האחרונות",
+ how:["הופכים את הקוביה כך שפינה לא גמורה נמצאת קדימה-ימינה-למעלה.","עושים R' D' R D שוב ושוב עד שהצהוב שלה למעלה (2 או 4 פעמים).",
+      "מסובבים רק U כדי להביא את הפינה הבאה לקדימה-ימינה. לא מסובבים את כל הקוביה!","ממשיכים עד שכל הפינות צהובות."],
+ alg:["R'","D'","R","D"],
+ tip:"באמצע השלב הזה הקוביה נראית הרוסה למטה. זה בכוונה! היא מתקנת את עצמה בסוף.",
+ pics:[{label:"מסובבים עד שהצהוב למעלה",U:"YYYYYYYYG",F:"GGYGGGGGG",R:"OOOOOOOOO",hl:["U8","F2"]}],
+ check:"כל הצד הצהוב מלא?",help:"אם הקוביה התבלגנה: תמשיך! תסיים את כל הפינות ורק אז זה מסתדר. בסוף אולי צריך עוד סיבוב U אחד."},
+
+{stage:7,title:"פתרת את הקוביה!",
+ how:["תצלם את הקוביה הפתורה ליד התמונה מההתחלה.","עכשיו נסה לבלגן אותה ולפתור שוב, הפעם עם פחות הצצות."],
+ pics:[{label:"קוביה פתורה",U:"YYYYYYYYY",F:"GGGGGGGGG",R:"OOOOOOOOO"}],
+ cheer:"פתרת קוביה הונגרית לבד. זה אמיתי, ואת זה עשית אתה.",final:true,photo:true}
+];
+
+function cubeSVG(p,w){
+  const k=.866,pr=(x,y,z)=>[(x-z)*k,-y+(x+z)*.5];
+  const poly=(pts)=>pts.map(q=>q.join(",")).join(" ");
+  let out="";
+  const face=(name,str,fn)=>{
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+      const pts=fn(r,c).map(a=>pr(...a));
+      const cx=pts.reduce((s,q)=>s+q[0],0)/4, cy=pts.reduce((s,q)=>s+q[1],0)/4;
+      const sh=pts.map(q=>[cx+(q[0]-cx)*.84,cy+(q[1]-cy)*.84]);
+      const id=name+(r*3+c), col=COL[str[r*3+c]];
+      const on=(p.hl||[]).includes(id);
+      out+=`<polygon points="${poly(sh)}" fill="${col}" stroke="${col}" stroke-width=".06" stroke-linejoin="round"/>`;
+      if(on) out+=`<polygon class="hl" points="${poly(sh)}" fill="none" stroke="var(--accent)" stroke-width=".13" stroke-linejoin="round"/>`;
+    }};
+  const body=[[[0,3,0],[3,3,0],[3,3,3],[0,3,3]],[[0,3,3],[3,3,3],[3,0,3],[0,0,3]],[[3,3,3],[3,3,0],[3,0,0],[3,0,3]]];
+  body.forEach(b=>out+=`<polygon points="${poly(b.map(a=>pr(...a)))}" fill="var(--body)" stroke="var(--body)" stroke-width=".12" stroke-linejoin="round"/>`);
+  face("U",p.U,(r,c)=>[[c,3,r],[c+1,3,r],[c+1,3,r+1],[c,3,r+1]]);
+  face("F",p.F,(r,c)=>[[c,3-r,3],[c+1,3-r,3],[c+1,2-r,3],[c,2-r,3]]);
+  face("R",p.R,(r,c)=>[[3,3-r,3-c],[3,3-r,2-c],[3,2-r,2-c],[3,2-r,3-c]]);
+  return `<svg viewBox="-2.85 -3.25 5.7 6.5" width="${w}" height="${w*6.5/5.7}" role="img" aria-label="${p.label||"קוביה"}">${out}</svg>`;
+}
+function flatSVG(str,w){
+  let o=`<rect x="0" y="0" width="3.2" height="3.2" rx=".2" fill="var(--body)"/>`;
+  for(let i=0;i<9;i++){const r=Math.floor(i/3),c=i%3;o+=`<rect x="${.15+c*1}" y="${.15+r*1}" width=".9" height=".9" rx=".12" fill="${COL[str[i]]}"/>`;}
+  return `<svg viewBox="0 0 3.2 3.2" width="${w}" height="${w}" role="img">${o}</svg>`;
+}
+
+let idx=0,revealed=false,needHelp=false;const photos={};
+try{const s=parseInt(localStorage.getItem("nadav-cube-step"));if(s>=0&&s<STEPS.length)idx=s;}catch(e){}
+const save=()=>{try{localStorage.setItem("nadav-cube-step",idx)}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderTrack(){
+  const cur=STEPS[idx].stage;
+  document.getElementById("track").innerHTML=STAGES.map((n,i)=>{
+    const cls=cur>i?"done":cur===i?"now":"";
+    return `<button class="seg ${cls}" type="button" data-stage="${i}" aria-label="שלב ${i+1}: ${n}"><i></i><span>${i+1}. ${n}</span></button>`;}).join("");
+  document.querySelectorAll(".seg").forEach(b=>b.onclick=()=>{idx=STEPS.findIndex(s=>s.stage===+b.dataset.stage);revealed=false;needHelp=false;save();render();});
+  document.getElementById("count").textContent=`צעד ${idx+1} מתוך ${STEPS.length}`;
+}
+
+function render(){
+  renderTrack();
+  const s=STEPS[idx];
+  const eb=s.stage<0?"לפני שמתחילים":s.stage>6?"הסוף":`שלב ${s.stage+1} מתוך 7 · ${STAGES[s.stage]}`;
+  const uniq=s.alg?[...new Set(s.alg)]:[];
+  const wide=Math.min(window.innerWidth-80,600);
+  const size=s.pics.length>1?Math.min(150,wide/s.pics.length-10):Math.min(210,wide);
+  const pics=s.pics.map(p=>`<div class="pic">${p.flat?flatSVG(p.flat,size*.7):cubeSVG(p,size)}<span>${esc(p.label)}</span></div>`).join("");
+  const showPics=revealed||s.final;
+  let html=`<div class="eyebrow">${eb}</div><h2>${esc(s.title)}</h2>
+  <ol class="how">${s.how.map(h=>`<li>${esc(h)}</li>`).join("")}</ol>`;
+  if(s.alg) html+=`<div class="alg"><div class="alg-label">התנועות, משמאל לימין:</div><div class="moves">${s.alg.map(m=>`<span class="mv">${m}</span>`).join("")}</div>
+   <ul class="gloss">${uniq.map(m=>`<li><b>${m}</b> ${GLOSS[m]}</li>`).join("")}</ul></div>`;
+  if(s.tip) html+=`<div class="tip">${esc(s.tip)}</div>`;
+  if(s.photo && !s.final) html+=photoRow("start","צלם את הקוביה");
+  if(!showPics){
+    html+=`<div class="btns"><button class="b" id="show" type="button">איך הקוביה צריכה להיראות?</button></div>`;
+  } else {
+    html+=`<section class="reveal"><div class="pics">${pics}</div>`;
+    if(s.cheer) html+=`<div class="cheer">${esc(s.cheer)}</div>`;
+    if(s.final){
+      html+=photoRow("end","צלם את הקוביה הפתורה");
+      if(photos.start) html+=`<div class="photo-row"><div class="pic"><img src="${photos.start}" alt="הקוביה בהתחלה"><span>בהתחלה</span></div>${photos.end?`<div class="pic"><img src="${photos.end}" alt="הקוביה בסוף"><span>בסוף</span></div>`:""}</div>`;
+      html+=`<div class="btns"><button class="b ghost" id="again" type="button">לפתור שוב מההתחלה</button></div>`;
+    } else {
+      html+=`<div><b>${esc(s.check||"")}</b></div>`;
+      if(!s.photo) html+=photoRow("s"+idx,"צלם ותשווה");
+      html+=`<div class="btns"><button class="b good" id="yes" type="button">כן! ממשיכים</button><button class="b ghost" id="no" type="button">עוד לא, צריך עזרה</button></div>`;
+      if(needHelp) html+=`<div class="help">${esc(s.help)}<br><span style="color:var(--muted)">טעויות הן חלק מהלמידה. תנסה שוב, יש לך זמן.</span></div>`;
+    }
+    html+=`</section>`;
+  }
+  html+=`<div class="nav"><button id="back" type="button" ${idx===0?"hidden":""}>→ צעד קודם</button></div>`;
+  const card=document.getElementById("card");card.innerHTML=html;
+  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f;};
+  on("show",()=>{revealed=true;render();});
+  on("yes",()=>{idx++;revealed=false;needHelp=false;save();render();window.scrollTo({top:0,behavior:"smooth"});});
+  on("no",()=>{needHelp=true;render();});
+  on("back",()=>{idx--;revealed=false;needHelp=false;save();render();});
+  on("again",()=>{idx=1;revealed=false;needHelp=false;save();render();});
+  card.querySelectorAll("input[type=file]").forEach(inp=>inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;photos[inp.dataset.key]=URL.createObjectURL(f);render();});
+}
+function photoRow(key,label){
+  return `<div class="photo-row"><label class="upload">📷 ${label}<input type="file" accept="image/*" capture="environment" data-key="${key}" id="ph-${key}"></label>${photos[key]&&key!=="end"?`<img src="${photos[key]}" alt="התמונה שלך">`:""}</div>`;
+}
+document.getElementById("restart").onclick=()=>{idx=0;revealed=false;needHelp=false;save();render();};
+window.addEventListener("resize",()=>render());
+render();
+</script>
+</body>
+</html>
